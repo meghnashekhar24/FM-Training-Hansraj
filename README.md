@@ -34,3 +34,18 @@ and pretraining was short, so these are first results.
 Needs Python 3.11, torch, pragmatiq (github.com/dynamiq-ai/pragmatiq) and the fluxtra-intake
 package supplied with the assignment. Raw tables go in `~/project/raw`. Then run `run_pipeline.sh`
 and `python downstream_cut.py`. Paths inside the scripts point at our machine; edit them.
+
+## Refinements
+
+Extra experiments run after the first end-to-end pipeline, scored with the same customers and folds
+(`eval_embeddings.py`: repeated 5-fold cross-validation, paired bootstrap; targets `default90`, 42 positives,
+and `early30`, 160 positives).
+
+| Change | Result |
+| --- | --- |
+| 5 epochs of pretraining instead of 1 (`cfg_ep5.yaml`) | Masked-token accuracy 0.54 to 0.75, but downstream not better; worse on `default90` (gradient boosting -0.121 ROC-AUC). Not adopted. |
+| Event-average readout joined to `[USR]` (`embed_readout.py`, `cat`) | Small gain in all four tests (+0.005 to +0.036), firm in one (`early30`, logistic regression, +0.011). Adopted. |
+| Plain-table baseline (`make_features.py`) | Beats the embeddings: `all` 0.868 / 0.840 / 0.838 ROC-AUC against `cat` 0.756 / 0.722 / 0.692. Almost all signal is in the bank fields; `credit_score_internal` alone scores 0.878 on `default90`. |
+| Embedding joined to the table (`hybrid`) | Slightly worse than the table alone. |
+
+Scripts: `eval_embeddings.py name=path.parquet ...` scores embedding sets; `embed_readout.py <tokenized> <run> <prefix>` writes the `usr`, `mean` and `cat` readouts; `make_features.py` builds the plain-table features from `intake_cut/events.parquet`.
